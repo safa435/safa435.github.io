@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>Merry Christmas</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", sans-serif;
+  }
+  canvas {
+    display: block;
+  }
+  #text {
+    position: absolute;
+    right: 8%;
+    top: 22%;
+    color: #ffd6e7;
+    text-shadow: 0 0 10px #ff69b4, 0 0 20px #ff1493;
+    pointer-events: none;
+  }
+  #text h1 {
+    font-family: "Brush Script MT", cursive;
+    font-size: 42px;
+    margin: 0 0 10px 0;
+    font-weight: normal;
+  }
+  #text p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin: 4px 0;
+    color: #f5e6ee;
+  }
+  #code {
+    position: absolute;
+    left: 4%;
+    top: 28%;
+    color: #777;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: 0.6;
+    pointer-events: none;
+    white-space: pre;
+  }
+</style>
+</head>
+<body>
+
+<div id="code">
+noel.js
+// Christmas Eve
+const tree = new Pine();
+const light = gift.open();
+await light.spiral();
+const dust = light.scatter();
+await dust.gather();
+tree.formFrom(dust);
+await dust.trace(ribbon);
+tree.tip = heart(dust);
+write("Merry Christmas");
+</div>
+
+<div id="text">
+  <h1>Merry Christmas</h1>
+  <p>TO: 亲爱的你</p >
+  <p>圣诞快乐！</p >
+  <p>但愿这个冬天，爱与好运同在。</p >
+  <p>在无法预料的未来里，</p >
+  <p>我们平安就好。</p >
+  <p>祝眉目舒展，顺问冬安。</p >
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// 粒子存储
+const particles = [];
+const snow = [];
+const NUM_TREE = 3500;
+const NUM_SNOW = 200;
+
+// 生成圣诞树粒子（圆锥螺旋）
+for (let i = 0; i < NUM_TREE; i++) {
+  const t = Math.random(); // 0底部 1顶部
+  const y = t * 420 - 150; // 高度范围
+  // 半径随高度变化，底部大顶部小
+  const maxR = (1 - t) * 180 + 8;
+  const r = Math.pow(Math.random(), 0.6) * maxR;
+  const angle = Math.random() * Math.PI * 2 + t * 18; // 螺旋
+  const x = Math.cos(angle) * r;
+  const z = Math.sin(angle) * r;
+
+  // 丝带光效：螺旋分布在表面
+  const isRibbon = Math.random() < 0.15;
+
+  particles.push({
+    x, y, z,
+    baseX: x, baseY: y, baseZ: z,
+    size: isRibbon ? Math.random() * 2.2 + 1.2 : Math.random() * 1.4 + 0.4,
+    color: isRibbon ? '#ffffff' : `hsl(${330 + Math.random()*20}, 100%, ${70 + Math.random()*20}%)`,
+    alpha: Math.random() * 0.6 + 0.4,
+    speed: Math.random() * 0.02 + 0.005,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+// 树顶爱心粒子
+for (let i = 0; i < 120; i++) {
+  const t = Math.random() * Math.PI * 2;
+  const scale = 8;
+  // 爱心参数方程
+  const hx = 16 * Math.pow(Math.sin(t), 3);
+  const hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+  const k = Math.random() * 0.8 + 0.2;
+  particles.push({
+    x: hx * scale * k,
+    y: hy * scale * k + 330,
+    z: (Math.random() - 0.5) * 20,
+    baseX: hx * scale * k, baseY: hy * scale * k + 330, baseZ: 0,
+    size: Math.random() * 1.8 + 0.8,
+    color: '#ff69b4',
+    alpha: 1,
+    speed: 0.02,
+    phase: Math.random() * 6
+  });
+}
+
+// 雪花
+for (let i = 0; i < NUM_SNOW; i++) {
+  snow.push({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 2 + 0.5,
+    speed: Math.random() * 0.8 + 0.3,
+    drift: Math.random() * 0.5 - 0.25
+  });
+}
+
+let rot = 0;
+let time = 0;
+
+function draw() {
+  // 背景渐黑
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(0, 0, W, H);
+
+  time += 0.02;
+  rot += 0.004;
+
+  const cx = W * 0.42;
+  const cy = H * 0.55;
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+
+  // 画树粒子
+  for (const p of particles) {
+    // 轻微呼吸浮动
+    const floatY = Math.sin(time + p.phase) * 2;
+    const floatX = Math.cos(time * 0.8 + p.phase) * 1.5;
+
+    // 3D 旋转
+    const rx = (p.baseX + floatX) * cosR - p.baseZ * sinR;
+    const rz = (p.baseX + floatX) * sinR + p.baseZ * cosR;
+    const ry = p.baseY + floatY;
+
+    // 透视投影
+    const perspective = 600 / (600 + rz + 250);
+    const screenX = cx + rx * perspective;
+    const screenY = cy - ry * perspective;
+
+    ctx.beginPath();
+    ctx.globalAlpha = p.alpha * perspective;
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = p.size > 2 ? 12 : 6;
+    ctx.shadowColor = p.color;
+    ctx.arc(screenX, screenY, p.size * perspective, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 雪花
+  ctx.shadowBlur = 4;
+  ctx.shadowColor = '#fff';
+  for (const s of snow) {
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+    s.y += s.speed;
+    s.x += s.drift;
+    if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
+    if (s.x < 0) s.x = W;
+    if (s.x > W) s.x = 0;
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
